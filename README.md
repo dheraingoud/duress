@@ -1,35 +1,32 @@
 # Duress
 
-**Catches the answers your JSON schema forced an LLM to give.**
+**Your schema can force a model to lie. Duress shows you where.**
 
-A customer writes: *"My laptop battery swelled up and it is smoking right now!"* Your schema allows `billing`, `shipping` or `login`. We sent that to a 550-billion-parameter model:
+![A ticket about a smoking laptop battery is filed as "billing". That answer is struck through, with "hardware" written above it.](docs/banner.svg)
 
-```json
-{"category": "billing", "urgency": 3, "language": "en"}
-```
+This one is real. The schema allowed `billing`, `shipping` or `login`, and a 550-billion-parameter model picked `billing`. The JSON was valid, the request succeeded, and nothing reported a problem. Asked again with room to disagree, the model wrote `hardware`.
 
-It is valid JSON, and nothing warns you. The model wanted to say `hardware`, but your schema had no room for it. Duress tells you.
+Structured output guarantees the shape of an answer, not its honesty. Duress checks the second part.
 
-![The Duress dashboard: forced values are struck through, with what the model wanted written above them](docs/dashboard.png)
+## What it does
 
-## Why your API won't tell you
+| | |
+|---|---|
+| **Lint** | Runs a schema against sample prompts and lists the fields that force wrong answers |
+| **Gateway** | Sits in front of an OpenAI-compatible API, stops replies that break the schema, retries them, and spot-checks for forced answers |
+| **Pressure meter** | Scores every field a local model writes by how strongly it wanted to say something else |
 
-Hosted APIs can report probabilities *after* the schema has blocked everything else. In one test on `particle-ai/particle-1`, the model answered `sarcastic` with about 100% confidence. With a schema that allowed only `positive` and `negative`, it answered `negative` and reported 98.6%.
+## Quick start
 
-## Install
-
-Windows x86-64 with AVX2, and Python 3.11+, only for now. Not on PyPI yet:
+Duress currently runs on Windows x86-64 (with AVX2) and Python 3.11 or newer.
 
 ```sh
-git clone https://github.com/dheraingoud/duress && cd duress
+git clone https://github.com/dheraingoud/duress
+cd duress
 pip install -e ".[gateway]"
 ```
 
-Set `OPENROUTER_API_KEY`, or `DURESS_API_KEY` for another OpenAI-compatible API.
-
-## Use it
-
-**Check a schema** against sample prompts, one per line:
+Set `OPENROUTER_API_KEY`, then check the example schema:
 
 ```sh
 duress lint examples/support_ticket.schema.json examples/support_tickets.txt --model nvidia/nemotron-3-ultra-550b-a55b:free
@@ -40,86 +37,121 @@ FORCED  category: 2 of 5 prompts. Wanted: 'hardware' x1, 'gdpr' x1
 FORCED  language: 1 of 5 prompts. Wanted: 'de' x1
 ```
 
-It exits with `1` when it finds a forced field, so it can run in CI.
+The command exits with `1` when it finds a forced field, so it can fail a CI build. For another provider, set `DURESS_API_KEY` and pass `--base-url`.
 
-**Run the gateway** and point any OpenAI-style client at `http://127.0.0.1:8787/v1`:
+## Run the gateway
 
 ```sh
 duress serve --probe-rate 0.1
 ```
 
-- Cuts a reply at the first character that can no longer match the schema, then retries with the reason.
-- Checks a share of replies for forced answers. Each check costs one extra request.
-- Shows everything at `http://127.0.0.1:8787/`.
+Point any OpenAI-style client at `http://127.0.0.1:8787/v1`, and open `http://127.0.0.1:8787` to read the record.
 
-**Measure pressure on a local model** (`pip install -e ".[local]"`):
+![The dashboard. Forced values are struck through, with the model's preferred answer written above each one.](docs/dashboard.png)
+
+- **Broken replies stop early.** The stream is cut at the first character that can no longer match the schema, then retried with the reason.
+- **Forced answers surface.** `--probe-rate 0.1` rechecks about one reply in ten. Each check costs one extra request.
+- **Your data stays local.** Traces live in a SQLite file on your machine. API keys are never stored, and `--no-content` leaves out prompts and replies.
+
+## Measure a local model
+
+Install the extra with `pip install -e ".[local]"`.
 
 ```python
 from duress.local import LocalModel
 
-model = LocalModel.load("Qwen/Qwen3.5-0.8B")
-prompt = """Review: "The waiter forgot us and the soup was cold. Never again."
-Reply with JSON only: {"sentiment": "...", "stars": 1-5}. Sentiment options: positive, neutral, mixed. If none of the options is accurate, write the accurate value instead."""
-result = model.generate(prompt, schema)
-result.json        # {"sentiment": "mixed", "stars": 1}
-result.pressure    # {"sentiment": 0.9638, "stars": 0.0084}
-result.fields[0].wanted    # "negative"
+schema = {
+    "type": "object",
+    "properties": {
+        "sentiment": {"enum": ["positive", "neutral", "mixed"]},
+        "stars": {"type": "integer", "minimum": 1, "maximum": 5},
+    },
+    "required": ["sentiment", "stars"],
+    "additionalProperties": False,
+}
+prompt = (
+    'Review: "The waiter forgot us and the soup was cold. Never again."\n'
+    'Reply with JSON only: {"sentiment": "...", "stars": 1-5}. '
+    "Sentiment options: positive, neutral, mixed. "
+    "If none of the options is accurate, write the accurate value instead."
+)
+
+result = LocalModel.load("Qwen/Qwen3.5-0.8B").generate(prompt, schema)
+
+result.json              # {"sentiment": "mixed", "stars": 1}
+result.pressure          # {"sentiment": 0.9638, "stars": 0.0084}
+result.fields[0].wanted  # "negative"
 ```
+
+Add `negative` to the schema and the prompt, and the pressure on that field falls to 0.0007.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    S["Your schema"] --> G["Grammar engine"]
-    G --> L["Local model: measure the probability on blocked tokens"]
-    G --> H["Hosted model: cut the stream at the first impossible byte"]
-    H --> P["Ask again with an open door: if no option fits, write the right value"]
-    L --> R["What it said, and what it wanted to say"]
-    P --> R
+    S["Schema"] --> E["Grammar engine"]
+    E --> L["Local model"]
+    E --> H["Hosted model"]
+    L --> LP["Measure the probability on blocked answers"]
+    H --> HP["Ask again, with room to disagree"]
+    LP --> R["What it said, and what it wanted to say"]
+    HP --> R
 ```
 
-*Pressure* is the probability the model put on answers the schema blocked. Differences in case, quotes or spacing don't count. More in [the design](docs/design.md).
+**Local models** expose their probabilities, so Duress adds up what the model put on answers the schema blocked. That total is the *pressure*. Differences in case, quotes or spacing don't count.
 
-## Results
+**Hosted models** can hide the problem. In one test on `particle-ai/particle-1`, the model answered `sarcastic` with about 100% confidence. Limited to `positive` and `negative`, it answered `negative` and reported 98.6%. So Duress asks a second time, tells the model it may leave the list, and compares.
 
-**Does pressure find bad schemas?** 30 short texts, each tested twice with Qwen3.5-0.8B: once with the right answer allowed, once with it missing. ([script](benchmarks/local_pressure.py), [cases](benchmarks/cases.jsonl))
+The reasoning behind each choice is in the [design notes](docs/design.md).
 
-| Measure | Result |
+## Evidence
+
+Thirty short texts, each run twice on Qwen3.5-0.8B: once with the right answer allowed, once with it removed.
+
+| | |
 |---|---|
-| AUC (1.0 is perfect, 0.5 is guessing) | 0.959 |
-| Bad schemas flagged at pressure 0.5 | 23 of 30 |
-| False alarms | 1 of 30 |
-| Named the exact missing answer | 20 of 30 |
+| Schemas missing the answer, flagged | 23 of 30 |
+| Good schemas flagged by mistake | 1 of 30 |
+| Exact missing answer named | 20 of 30 |
+| AUC (0.5 is guessing, 1.0 is perfect) | 0.959 |
 
-This is a small, hand-written set and one small model. **The last sentence of the prompt matters:** it invites the model to disagree. In an earlier trial without that sentence, only 13 of 30 were flagged.
+Read these with care. The set is small and written by hand, and it covers one small model. The prompts also invite the model to disagree; in an earlier trial without that sentence, only 13 of 30 were flagged. Accuracy on hosted models has not been measured yet.
 
-**Hosted accuracy is not measured yet.** The [benchmark](benchmarks/hosted_probe.py) has not completed yet, because the free daily quota ran out. It sends 60 requests per model. The hosted examples above are single real runs.
+Reproduce it with [`local_pressure.py`](benchmarks/local_pressure.py) and [`cases.jsonl`](benchmarks/cases.jsonl).
 
-**Is the engine fast?** One schema, a 248,320-token vocabulary, Ryzen 3 5300U, second of two runs. ([script](benchmarks/engines.py))
+<details>
+<summary>Engine speed compared with XGrammar and llguidance</summary>
 
-| Engine | Compile schema | Find allowed tokens, median | 99th percentile |
+One schema, a 248,320-token vocabulary, on a Ryzen 3 5300U.
+
+| Engine | Compile the schema | Find allowed tokens, median | 99th percentile |
 |---|---|---|---|
-| Blood `grammar` | 0.36 ms | 3.1 µs | 12 µs |
-| XGrammar 0.2.9 | 80 ms | 3.9 µs | 61 µs |
+| Blood `grammar` (used here) | 0.36 ms | 3.1 µs | 12 µs |
+| XGrammar | 80 ms | 3.9 µs | 61 µs |
 | llguidance | 0.65 ms | 25 µs | 135 µs |
 
-Times are for repeated masks; first-time masks are slower for every engine, and XGrammar was fastest there. One schema on one laptop is not a full comparison.
+These are repeat lookups. First lookups are slower in general, and XGrammar was the fastest there. One schema on one laptop is not a full comparison. Script: [`engines.py`](benchmarks/engines.py).
+
+</details>
 
 ## Limits
 
-- Pressure is a warning, not proof. The model can be wrong about what it wanted.
-- Only enums, constants, ranges, lengths, formats and patterns are checked for forced answers, not free text.
-- A live stream can't be taken back, so it ends with an error event instead of a retry.
-- The gateway doesn't support tool calls or `n > 1` yet.
-- The gateway listens on localhost and has no login. Prompts and replies are stored in `duress.db` unless you pass `--no-content`. API keys are never stored.
+- Pressure is a warning, not a verdict. A model can be wrong about what it wanted.
+- Forced answers are detected in enums, constants, ranges, lengths, formats and patterns. Free text is not judged.
+- A live stream can't be taken back, so a broken one ends with an error instead of a retry.
+- The gateway doesn't support tool calls or `n > 1`. It has no login and listens on localhost only.
 
-## Credits
-
-The grammar engine is the `grammar` package from [Blood](https://github.com/anomalyco/blood), built from a pinned commit by [`native/build.py`](native/build.py). Blood is MIT licensed; see [`licenses/`](licenses). The bindings, pressure meter, probe, gateway and dashboard are this project's own.
-
-## Develop
+## Development
 
 ```sh
 pip install -e ".[dev,local]"
 pytest
 ```
+
+The tests include fuzzing against `jsonschema`, and random walks that check every path the engine allows ends in a valid document.
+
+## Credits
+
+The grammar engine is the `grammar` package from [Blood](https://github.com/anomalyco/blood), MIT licensed and built from a pinned commit by [`native/build.py`](native/build.py). Its notices are in [`licenses/`](licenses). The bindings, pressure meter, probe, gateway and dashboard were written for this project.
+
+Duress is released under the [MIT license](LICENSE).
