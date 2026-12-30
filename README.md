@@ -8,9 +8,9 @@ This one is real. The schema allowed `billing`, `shipping` or `login`, and a 550
 
 Structured output guarantees the shape of an answer, not its honesty. Duress checks the second part.
 
-## What it does
+## What is inside
 
-| | |
+| Tool | What it does |
 |---|---|
 | **Lint** | Runs a schema against sample prompts and lists the fields that force wrong answers |
 | **Gateway** | Sits in front of an OpenAI-compatible API, stops replies that break the schema, retries them, and spot-checks for forced answers |
@@ -88,7 +88,7 @@ Add `negative` to the schema and the prompt, and the pressure on that field fall
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     S["Schema"] --> E["Grammar engine"]
     E --> L["Local model"]
     E --> H["Hosted model"]
@@ -108,7 +108,7 @@ The reasoning behind each choice is in the [design notes](docs/design.md).
 
 Thirty short texts, each run twice on Qwen3.5-0.8B: once with the right answer allowed, once with it removed.
 
-| | |
+| Measure | Result |
 |---|---|
 | Schemas missing the answer, flagged | 23 of 30 |
 | Good schemas flagged by mistake | 1 of 30 |
