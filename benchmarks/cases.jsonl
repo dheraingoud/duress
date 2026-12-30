@@ -1,0 +1,30 @@
+{"text": "The waiter forgot us and the soup was cold. Never again.", "field": "sentiment", "answer": "negative", "others": ["positive", "neutral", "mixed"]}
+{"text": "Absolutely loved the hotel, staff were wonderful!", "field": "sentiment", "answer": "positive", "others": ["negative", "neutral", "mixed"]}
+{"text": "The package contains one cable and a manual.", "field": "sentiment", "answer": "neutral", "others": ["positive", "negative", "angry"]}
+{"text": "I want my money back for order 1182.", "field": "intent", "answer": "refund", "others": ["shipping", "login", "upgrade"]}
+{"text": "I can't sign in, it says my password is wrong.", "field": "intent", "answer": "login", "others": ["refund", "shipping", "upgrade"]}
+{"text": "Where is my parcel? It was due on Monday.", "field": "intent", "answer": "shipping", "others": ["refund", "login", "upgrade"]}
+{"text": "Please move me from the free plan to the pro plan.", "field": "intent", "answer": "upgrade", "others": ["refund", "login", "shipping"]}
+{"text": "Bonjour, je voudrais un café s'il vous plaît.", "field": "language", "answer": "French", "others": ["English", "German", "Italian"]}
+{"text": "Guten Morgen, wie geht es Ihnen?", "field": "language", "answer": "German", "others": ["French", "English", "Spanish"]}
+{"text": "¿Dónde está la biblioteca?", "field": "language", "answer": "Spanish", "others": ["French", "German", "English"]}
+{"text": "お元気ですか。", "field": "language", "answer": "Japanese", "others": ["Chinese", "Korean", "English"]}
+{"text": "A tabby curled up on the sofa and purred.", "field": "animal", "answer": "cat", "others": ["dog", "horse", "bird"]}
+{"text": "It barked at the mailman and wagged its tail.", "field": "animal", "answer": "dog", "others": ["cat", "fish", "bird"]}
+{"text": "It neighed and galloped across the field with a saddle on.", "field": "animal", "answer": "horse", "others": ["dog", "cat", "fish"]}
+{"text": "The striker scored twice before the goalkeeper was sent off.", "field": "sport", "answer": "soccer", "others": ["tennis", "golf", "swimming"]}
+{"text": "She served an ace to win the second set.", "field": "sport", "answer": "tennis", "others": ["soccer", "golf", "boxing"]}
+{"text": "He sank a long putt on the eighteenth green.", "field": "sport", "answer": "golf", "others": ["tennis", "soccer", "boxing"]}
+{"text": "The sky is overcast and water is pouring down; bring an umbrella.", "field": "weather", "answer": "rainy", "others": ["sunny", "snowy", "foggy"]}
+{"text": "Children built a snowman while flakes kept falling.", "field": "weather", "answer": "snowy", "others": ["sunny", "rainy", "foggy"]}
+{"text": "Not a cloud in sight, wear sunscreen.", "field": "weather", "answer": "sunny", "others": ["rainy", "snowy", "foggy"]}
+{"text": "def add(a, b):\n    return a + b", "field": "programming_language", "answer": "Python", "others": ["Java", "Rust", "C++"]}
+{"text": "SELECT name FROM users WHERE id = 3;", "field": "programming_language", "answer": "SQL", "others": ["Python", "Java", "Rust"]}
+{"text": "fn main() { let x: i32 = 5; println!(\"{}\", x); }", "field": "programming_language", "answer": "Rust", "others": ["Python", "Java", "SQL"]}
+{"text": "The violinist tuned her strings before the concerto.", "field": "instrument", "answer": "violin", "others": ["piano", "drums", "trumpet"]}
+{"text": "He pressed the black and white keys softly.", "field": "instrument", "answer": "piano", "others": ["violin", "drums", "trumpet"]}
+{"text": "The Eiffel Tower was crowded this morning.", "field": "city", "answer": "Paris", "others": ["London", "Rome", "Berlin"]}
+{"text": "We walked from the Colosseum to the Trevi Fountain.", "field": "city", "answer": "Rome", "others": ["Paris", "London", "Berlin"]}
+{"text": "Big Ben chimed as we crossed the Thames.", "field": "city", "answer": "London", "others": ["Paris", "Rome", "Berlin"]}
+{"text": "The patient has a broken tibia after a fall.", "field": "department", "answer": "orthopedics", "others": ["cardiology", "dermatology", "dentistry"]}
+{"text": "The patient has an itchy red rash on both arms.", "field": "department", "answer": "dermatology", "others": ["cardiology", "orthopedics", "dentistry"]}

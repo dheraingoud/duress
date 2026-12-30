@@ -170,10 +170,13 @@ class Matcher:
             raise EngineError("engine trapped")
         return _checked(status) == 1
 
+    def fill_bitmask(self, words: np.ndarray) -> None:
+        _checked(_native().bg_matcher_fill_bitmask(self.handle, words.ctypes.data, len(words)))
+
     def allowed(self) -> np.ndarray:
         vocabulary = self.grammar.vocabulary
         words = np.zeros(vocabulary.mask_words, np.uint32)
-        _checked(_native().bg_matcher_fill_bitmask(self.handle, words.ctypes.data, len(words)))
+        self.fill_bitmask(words)
         return np.unpackbits(words.view(np.uint8), bitorder="little")[: len(vocabulary.tokens)].astype(bool)
 
     def is_complete(self) -> bool:
