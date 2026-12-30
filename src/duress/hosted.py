@@ -23,9 +23,9 @@ def api_key() -> str | None:
     return os.environ.get("DURESS_API_KEY") or os.environ.get("OPENROUTER_API_KEY")
 
 
-async def chat(client: httpx.AsyncClient, body: dict, attempts: int = 4) -> dict:
+async def chat(client: httpx.AsyncClient, body: dict, headers: dict | None = None, attempts: int = 4) -> dict:
     for attempt in range(attempts):
-        response = await client.post("chat/completions", json=body)
+        response = await client.post("chat/completions", json=body, headers=headers)
         if response.status_code not in RETRYABLE or attempt == attempts - 1:
             break
         await asyncio.sleep(_delay(response, attempt))
@@ -80,9 +80,10 @@ class Probe:
         }
 
 
-async def probe(client: httpx.AsyncClient, model: str, messages: list[dict], schema: dict, samples: int = 1) -> Probe:
+async def probe(client: httpx.AsyncClient, model: str, messages: list[dict], schema: dict, samples: int = 1,
+                headers: dict | None = None) -> Probe:
     body = {"model": model, "messages": open_messages(messages, schema), "temperature": 0 if samples == 1 else 0.7}
-    replies = await asyncio.gather(*(chat(client, body) for _ in range(samples)))
+    replies = await asyncio.gather(*(chat(client, body, headers) for _ in range(samples)))
     result = Probe()
     for reply in replies:
         document = extract_object(reply["choices"][0]["message"].get("content") or "")

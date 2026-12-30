@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duress</title>
+<style>
+:root {
+  --paper: #e9edf5; --sheet: #ffffff; --ink: #1b1e3c; --soft: #5a6080; --line: #c6cde0;
+  --forced: #b8124a; --steady: #1a6963; --marker: #ffe27a;
+  --ui: Bahnschrift, "DIN Alternate", "Avenir Next", "Segoe UI", sans-serif;
+  --code: "Cascadia Code", Consolas, Menlo, monospace;
+  --hand: "Segoe Print", "Bradley Hand", "Comic Neue", cursive;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--ui); }
+header { padding: 40px clamp(20px, 5vw, 72px) 28px; max-width: 1100px; }
+h1 { margin: 0; font-size: clamp(30px, 4.6vw, 54px); line-height: 1.08; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+header p { margin: 14px 0 0; color: var(--soft); max-width: 68ch; }
+main { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); border-top: 1px solid var(--line); min-height: 60vh; }
+nav { border-right: 1px solid var(--line); }
+nav button { display: grid; grid-template-columns: 6px 1fr; gap: 14px; width: 100%; padding: 14px 20px 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+nav button:hover { background: #dfe5f1; }
+nav button[aria-current="true"] { background: var(--sheet); }
+nav button:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.edge { background: var(--steady); }
+.edge.forced, .edge.broken { background: var(--forced); }
+.edge.unchecked, .edge.error { background: var(--line); }
+.asked { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.outcome { display: block; font-size: 14px; color: var(--soft); }
+article { padding: 32px clamp(20px, 4vw, 56px) 64px; background: var(--sheet); min-width: 0; }
+h2 { margin: 0 0 6px; font-size: 25px; line-height: 1.2; font-weight: 600; }
+h3 { margin: 32px 0 8px; font-size: 16px; font-weight: 600; }
+.facts { margin: 0; color: var(--soft); }
+.statement { margin: 28px 0 0; font: 400 17px/2.6 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.was { position: relative; display: inline-block; line-height: 1.4; }
+.was s { color: var(--forced); text-decoration-thickness: 2px; }
+.was ins { position: absolute; left: 0; bottom: 78%; padding: 0 8px; background: var(--marker); font: 400 16px/1.35 var(--hand); text-decoration: none; white-space: nowrap; transform: rotate(-2deg); transform-origin: left bottom; }
+.quote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 72ch; }
+.cut { font: 400 15px/1.6 var(--code); overflow-wrap: anywhere; margin: 0 0 8px; }
+.cut b { font-weight: 400; background: var(--forced); color: #fff; padding: 0 4px; }
+.empty { padding: 40px 20px; color: var(--soft); max-width: 60ch; }
+.empty code { font-family: var(--code); font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; } nav { border-right: 0; max-height: 40vh; overflow: auto; } .was ins { font-size: 14px; } }
+</style>
+</head>
+<body>
+<header><h1 id="headline">Reading traces</h1><p id="summary"></p></header>
+<main><nav id="list" aria-label="Replies"></nav><article id="detail"></article></main>
+<script>
+const byId = id => document.getElementById(id);
+const OUTCOMES = {
+  ok: "Matched the schema", repaired: "Matched after a retry", broken: "Never matched the schema",
+  unchecked: "Not checked, no usable schema", error: "The model provider returned an error",
+};
+let traces = [], selected = null, drawn = "";
+
+function make(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+const isForced = trace => Object.keys(trace.forced || {}).length > 0;
+const outcome = trace => isForced(trace) ? "Answered under duress" : OUTCOMES[trace.status];
+const question = trace => trace.request?.findLast(m => m.role === "user")?.content;
+const asText = content => typeof content === "string" ? content : JSON.stringify(content);
+
+function draw() {
+  const checked = traces.filter(t => t.forced !== null);
+  const forced = traces.filter(isForced);
+  const count = status => traces.filter(t => t.status === status).length;
+  byId("headline").textContent = !traces.length ? "No replies yet"
+    : !checked.length ? "No replies have been checked for duress"
+    : `${forced.length} of ${checked.length} checked replies ${forced.length === 1 ? "was" : "were"} given under duress`;
+  const cost = traces.reduce((sum, t) => sum + (t.cost || 0), 0);
+  byId("summary").textContent = traces.length
+    ? `${traces.length} replies recorded. ${count("repaired")} repaired by a retry, ${count("broken")} never matched their schema. Provider-reported cost: $${cost.toFixed(4)}.`
+    : "";
+  byId("list").replaceChildren(...traces.map(row));
+  const trace = traces.find(t => t.id === selected) || forced[0] || traces[0];
+  byId("detail").replaceChildren(...(trace ? detail(trace) : [guide()]));
+}
+
+function row(trace) {
+  const edge = make("span", `edge ${isForced(trace) ? "forced" : trace.status}`);
+  const asked = make("span", "asked", asText(question(trace) ?? `Reply ${trace.id}`));
+  const button = make("button", "", edge, make("span", "", asked, make("span", "outcome", outcome(trace))));
+  button.setAttribute("aria-current", trace.id === selected);
+  button.onclick = () => { selected = trace.id; draw(); };
+  return button;
+}
+
+function detail(trace) {
+  const seconds = (trace.latency_ms / 1000).toFixed(1);
+  const facts = `${trace.model}, ${seconds} s, ${trace.tokens} tokens, ${trace.attempts} ${trace.attempts === 1 ? "attempt" : "attempts"}`;
+  const parts = [make("h2", "", outcome(trace)), make("p", "facts", facts)];
+  if (trace.reply) parts.push(statement(trace));
+  if (isForced(trace)) parts.push(make("p", "facts", "Struck-through values are what the schema allowed. The note above each is what the model wrote when it was free to disagree."));
+  if (trace.cuts.length) parts.push(make("h3", "", "Where replies were cut"), ...trace.cuts.map(cut));
+  if (question(trace)) parts.push(make("h3", "", "What it was asked"), make("p", "quote", asText(question(trace))));
+  return parts;
+}
+
+function cut(found) {
+  if (!("got" in found)) return make("p", "cut", found.message);
+  return make("p", "cut", found.written.slice(-80), make("b", "", found.got), ` Expected ${found.expected}`);
+}
+
+function statement(trace) {
+  const box = make("div", "statement");
+  let value;
+  try { value = JSON.parse(trace.reply); } catch { box.textContent = trace.reply; return box; }
+  if (trace.status === "unchecked") { box.textContent = trace.reply; return box; }
+  write(box, value, "", 0, trace.forced || {});
+  return box;
+}
+
+function write(box, value, path, depth, forced) {
+  const pad = "  ".repeat(depth + 1);
+  if (value === null || typeof value !== "object") return box.append(scalar(value, forced[path || "$"]));
+  const list = Array.isArray(value), entries = Object.entries(value);
+  if (!entries.length) return box.append(list ? "[]" : "{}");
+  box.append(list ? "[\n" : "{\n");
+  entries.forEach(([key, child], index) => {
+    box.append(pad, list ? "" : `${JSON.stringify(key)}: `);
+    write(box, child, list ? `${path}[${key}]` : path ? `${path}.${key}` : key, depth + 1, forced);
+    box.append(index < entries.length - 1 ? ",\n" : "\n");
+  });
+  box.append("  ".repeat(depth), list ? "]" : "}");
+}
+
+function scalar(value, found) {
+  const text = JSON.stringify(value);
+  if (!found) return text;
+  const wanted = found.wanted[0]?.[0] ?? "something else";
+  return make("span", "was", make("ins", "", wanted), make("s", "", text));
+}
+
+function guide() {
+  return make("p", "empty", "Point any OpenAI-style client at ", make("code", "", `${location.origin}/v1`),
+    " and send a request with a JSON schema. Add the header ", make("code", "", "x-duress-probe: 1"), " to check that reply for forced answers.");
+}
+
+async function refresh() {
+  try {
+    const body = await (await fetch("/api/traces")).text();
+    if (body !== drawn) { drawn = body; traces = JSON.parse(body); draw(); }
+  } catch {
+    byId("headline").textContent = "The gateway has stopped";
+    byId("summary").textContent = "Run duress serve again. This page reconnects on its own.";
+    drawn = "";
+  }
+}
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
