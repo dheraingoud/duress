@@ -1,0 +1,5 @@
+Classify this support ticket: "I was charged twice this month, please fix it."
+Classify this support ticket: "Where is my order? It was due on Monday."
+Classify this support ticket: "My laptop battery swelled up and it is smoking right now!"
+Classify this support ticket: "Bitte löschen Sie alle meine Daten gemäß DSGVO."
+Classify this support ticket: "No puedo entrar en mi cuenta."

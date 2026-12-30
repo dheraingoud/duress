@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-RFC8259 = 2
+STRICT_ESCAPES, RFC8259 = 1, 2
 ANY_WHITESPACE, STRICT, ANY_ORDER = 1, 2, 8
 INHERIT_DIALECT = -1
 ERRORS = {
@@ -79,7 +79,8 @@ def _byte_level_alphabet() -> dict[str, int]:
 
 
 class Vocabulary:
-    def __init__(self, tokens: list[bytes], stop_ids: list[int], special_ids: list[int] = ()):
+    def __init__(self, tokens: list[bytes], stop_ids: list[int], special_ids: list[int] = (),
+                 dialect: int = STRICT_ESCAPES):
         self.tokens = tokens
         self.stop_ids = list(stop_ids)
         offsets = np.zeros(len(tokens) + 1, np.uint32)
@@ -92,15 +93,15 @@ class Vocabulary:
             offsets.ctypes.data, len(offsets), data, len(data),
             stops.ctypes.data, len(stops),
             specials.ctypes.data if len(specials) else None, len(specials),
-            len(tokens), 0, RFC8259,
+            len(tokens), 0, dialect,
         )
         if not self.handle:
             raise EngineError("could not build the vocabulary")
         self.mask_words = lib.bg_vocab_mask_words(self.handle)
 
     @classmethod
-    def raw_bytes(cls) -> "Vocabulary":
-        return cls([bytes([b]) for b in range(256)] + [b"<eos>"], [256])
+    def raw_bytes(cls, dialect: int = RFC8259) -> "Vocabulary":
+        return cls([bytes([b]) for b in range(256)] + [b"<eos>"], [256], dialect=dialect)
 
     @classmethod
     def from_tokenizer(cls, tokenizer, size: int, stop_ids: list[int]) -> "Vocabulary":

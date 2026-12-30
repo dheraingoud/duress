@@ -8,6 +8,7 @@ import pytest
 from hypothesis import given, settings, strategies as st
 from tokenizers import Tokenizer, decoders, models
 
+from duress.engine import STRICT_ESCAPES
 from duress import EngineError, Grammar, SchemaError, Vocabulary
 
 SCHEMA = {
@@ -117,3 +118,34 @@ wild = st.fixed_dictionaries({
 def test_agrees_with_jsonschema(document):
     valid = jsonschema.Draft202012Validator(SCHEMA).is_valid(document)
     assert (verdict(json.dumps(document)) is True) == valid
+
+
+WALKED = [
+    Grammar(Vocabulary.raw_bytes(STRICT_ESCAPES), schema)
+    for schema in (
+        SCHEMA,
+        {"type": "object", "properties": {"a": {"enum": ["x", "é", 'q"', 3, None]}, "b": {"type": "number", "minimum": -1.5, "maximum": 20}},
+         "required": ["a", "b"], "additionalProperties": False},
+        {"type": "object", "properties": {"code": {"type": "string", "pattern": "^[A-Z]{2}[0-9]+$"}, "on": {"type": ["boolean", "null"]}},
+         "required": ["code"], "additionalProperties": False},
+    )
+]
+
+
+@settings(max_examples=300, deadline=None)
+@given(st.sampled_from(WALKED), st.integers(0, 2**32 - 1))
+def test_every_path_the_mask_allows_ends_in_a_valid_document(grammar, seed):
+    random = np.random.default_rng(seed)
+    matcher, written = grammar.matcher(), b""
+    while True:
+        choices = np.flatnonzero(matcher.allowed())
+        assert len(choices), f"dead end after {written!r}"
+        closing = [c for c in choices if c == 256 or c in b'"}],']
+        pick = int(random.choice(closing if closing and random.random() < 0.3 else choices))
+        if len(written) > 2000:
+            return
+        assert matcher.accept_token(pick)
+        if pick == 256:
+            break
+        written += bytes([pick])
+    jsonschema.validate(json.loads(written), grammar.schema)
