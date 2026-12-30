@@ -75,7 +75,7 @@ function draw() {
     : `${forced.length} of ${checked.length} checked replies ${forced.length === 1 ? "was" : "were"} given under duress`;
   const cost = traces.reduce((sum, t) => sum + (t.cost || 0), 0);
   byId("summary").textContent = traces.length
-    ? `${traces.length} replies recorded. ${count("repaired")} repaired by a retry, ${count("broken")} never matched their schema. Provider-reported cost: $${cost.toFixed(4)}.`
+    ? `${traces.length} replies recorded. ${count("repaired")} repaired by a retry, ${count("broken")} never matched their schema. Provider-reported cost: $${cost.toFixed(4)}, not counting duress checks or cut replies.`
     : "";
   const trace = traces.find(t => t.id === selected) || forced[0] || traces[0];
   byId("list").replaceChildren(...traces.map(t => row(t, trace.id)));

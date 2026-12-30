@@ -14,11 +14,11 @@ It is valid JSON, and nothing warns you. The model wanted to say `hardware`, but
 
 ## Why your API won't tell you
 
-Hosted models report probabilities *after* the schema has blocked everything else. In one test, a model answered `sarcastic` with about 100% confidence. With a schema that allowed only `positive` and `negative`, it answered `negative` and reported 98.6%.
+Hosted APIs can report probabilities *after* the schema has blocked everything else. In one test on `particle-ai/particle-1`, the model answered `sarcastic` with about 100% confidence. With a schema that allowed only `positive` and `negative`, it answered `negative` and reported 98.6%.
 
 ## Install
 
-Windows x86-64 and Python 3.11+ only for now. Not on PyPI yet:
+Windows x86-64 with AVX2, and Python 3.11+, only for now. Not on PyPI yet:
 
 ```sh
 git clone https://github.com/dheraingoud/duress && cd duress
@@ -58,6 +58,8 @@ duress serve --probe-rate 0.1
 from duress.local import LocalModel
 
 model = LocalModel.load("Qwen/Qwen3.5-0.8B")
+prompt = """Review: "The waiter forgot us and the soup was cold. Never again."
+Reply with JSON only: {"sentiment": "...", "stars": 1-5}. Sentiment options: positive, neutral, mixed. If none of the options is accurate, write the accurate value instead."""
 result = model.generate(prompt, schema)
 result.json        # {"sentiment": "mixed", "stars": 1}
 result.pressure    # {"sentiment": 0.9638, "stars": 0.0084}
@@ -89,9 +91,9 @@ flowchart LR
 | False alarms | 1 of 30 |
 | Named the exact missing answer | 20 of 30 |
 
-This is a small, hand-written set and one small model. The prompts invite the model to disagree, which makes the signal stronger.
+This is a small, hand-written set and one small model. **The last sentence of the prompt matters:** it invites the model to disagree. In an earlier trial without that sentence, only 13 of 30 were flagged.
 
-**Hosted accuracy is not measured yet.** The [benchmark](benchmarks/hosted_probe.py) is ready, but the free daily quota ran out before it could run. The hosted examples above are single real runs.
+**Hosted accuracy is not measured yet.** The [benchmark](benchmarks/hosted_probe.py) has not completed yet, because the free daily quota ran out. It sends 60 requests per model. The hosted examples above are single real runs.
 
 **Is the engine fast?** One schema, a 248,320-token vocabulary, Ryzen 3 5300U, second of two runs. ([script](benchmarks/engines.py))
 

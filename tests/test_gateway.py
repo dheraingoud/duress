@@ -55,6 +55,8 @@ class Upstream:
         self.bodies.append(body)
         self.headers.append(request.headers)
         reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
         if isinstance(reply, httpx.Response):
             return reply
         if not body.get("stream"):
@@ -112,6 +114,26 @@ def test_live_stream_passes_valid_replies():
     _, traces, client = gateway(GOOD)
     assert "error" not in ask(client, stream=True).text
     assert traces.latest()[0]["status"] == "ok"
+
+
+def test_fenced_live_stream_reaches_the_client_as_plain_json():
+    _, _, client = gateway(f"```json\n{GOOD}\n```\nHope that helps!")
+    events = [line[6:] for line in ask(client, stream=True).text.splitlines() if line.startswith("data: {")]
+    text = "".join(c["delta"].get("content", "") for e in events for c in json.loads(e)["choices"])
+    assert json.loads(text) == {"mood": "good"}
+
+
+def test_extra_keys_are_kept_when_the_schema_allows_them():
+    _, _, client = gateway('{"extra": [1], "mood": "good"}')
+    open_schema = {key: value for key, value in SCHEMA.items() if key != "additionalProperties"}
+    assert ask(client, schema=open_schema).json()["duress"]["status"] == "ok"
+
+
+@pytest.mark.parametrize("failure, status", [(httpx.ReadTimeout("slow"), 504), (httpx.ConnectError("down"), 502)])
+def test_unreachable_provider_is_reported_and_traced(failure, status):
+    _, traces, client = gateway(failure)
+    assert ask(client).status_code == status
+    assert traces.latest()[0]["status"] == "error"
 
 
 def test_no_schema_and_unsupported_schema_pass_unchecked():

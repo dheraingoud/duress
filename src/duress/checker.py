@@ -31,7 +31,7 @@ def _vocabulary() -> Vocabulary:
 
 @lru_cache(maxsize=128)
 def _grammar(schema: str) -> Grammar:
-    return Grammar(_vocabulary(), json.loads(schema), any_order=True)
+    return Grammar(_vocabulary(), json.loads(schema), any_order=True, strict=False)
 
 
 class StreamChecker:

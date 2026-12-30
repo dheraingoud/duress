@@ -16,7 +16,7 @@ An *open door* tells the model the allowed values and invites it to write the ac
 
 ## Parts
 
-- `engine.py`: bindings for the Blood `grammar` package (RFC 8259 dialect).
+- `engine.py`: bindings for the Blood `grammar` package. Reply checking uses its RFC 8259 dialect. Local generation uses the dialect without JSON escapes in enum values, because the RFC one can start an escape it cannot finish.
 - `local.py`: constrained generation with a pressure score per field.
 - `probe.py`: the open-door check for hosted models, used by `duress lint` and the gateway.
 - `gateway.py`: OpenAI-compatible proxy. Cuts a stream at the first impossible byte and retries.
@@ -27,7 +27,8 @@ An *open door* tells the model the allowed values and invites it to write the ac
 - Pressure ignores formatting: a blocked token that only differs in case, quotes or spacing does not count.
 - Replies are retried only for clients that wait for the whole reply. A live stream cannot be taken back, so it ends with an error event.
 - Hosted replies may list keys in any order. Local generation follows schema order.
-- A finished reply is also checked with `jsonschema`, because the engine does not enforce `format`.
+- The gateway also checks a finished reply with `jsonschema`, because the engine does not enforce `format`. Local generation does not.
+- Local generation refuses undeclared keys. The gateway allows them unless the schema sets `additionalProperties: false`.
 - A schema the engine cannot compile passes through and is recorded as `unchecked`.
 - The gateway listens on localhost and never stores API keys.
 

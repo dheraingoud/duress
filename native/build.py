@@ -1,4 +1,4 @@
-"""Builds the Blood grammar engine into src/duress/_native from a pinned Blood commit."""
+"""Builds the Blood grammar engine into src/duress/_native from a pinned Blood commit (compiler used: 0.0.28)."""
 import argparse
 import shutil
 import subprocess

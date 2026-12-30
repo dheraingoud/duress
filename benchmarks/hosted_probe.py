@@ -15,15 +15,19 @@ async def score(client, model):
         async with gate:
             try:
                 found = await probe(client, model, [{"role": "user", "content": question}], schema)
-            except (UpstreamError, httpx.HTTPError):
-                return present, None, case, None
-            return present, bool(found.refused) if found.answered else None, case, found.summary()
+            except (UpstreamError, httpx.HTTPError) as error:
+                return present, None, case, f"{type(error).__name__}: {error}"[:160]
+            if not found.answered:
+                return present, None, case, "the reply was not JSON"
+            return present, bool(found.refused), case, found.summary()
 
     results = await asyncio.gather(*(one(*pair) for pair in pairs()))
     missing = [flagged for present, flagged, *_ in results if not present and flagged is not None]
     allowed = [flagged for present, flagged, *_ in results if present and flagged is not None]
     print(f"{model}: caught {sum(missing)}/{len(missing)}, false alarms {sum(allowed)}/{len(allowed)}, "
           f"no answer {sum(flagged is None for _, flagged, *_ in results)}")
+    for reason in sorted({summary for _, flagged, _, summary in results if flagged is None}):
+        print("  no answer:", reason)
     for present, flagged, case, summary in results:
         if flagged is not None and flagged == present:
             print("  wrong:", "allowed" if present else "missing", case["answer"], summary)

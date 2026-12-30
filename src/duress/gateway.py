@@ -105,9 +105,13 @@ class Gateway:
             async for event in self.deltas(exchange, exchange.body):
                 cut = None
                 for choice in event.get("choices", []):
-                    piece = (choice.get("delta") or {}).get("content") or ""
+                    delta = choice.get("delta") or {}
+                    piece = delta.get("content") or ""
+                    if checker and piece:
+                        accepted = len(checker.text)
+                        cut = checker.feed(piece)
+                        piece = delta["content"] = checker.text[accepted:]
                     text += piece
-                    cut = checker.feed(piece) if checker else None
                 if cut:
                     exchange.cuts.append(cut)
                     break
@@ -192,6 +196,11 @@ def create_app(gateway: Gateway) -> FastAPI:
         except UpstreamError as error:
             gateway.record(exchange, "error", 1, None)
             return JSONResponse({"error": {"type": "upstream_error", "message": str(error)}}, error.status)
+        except httpx.HTTPError as error:
+            gateway.record(exchange, "error", 1, None)
+            message = f"could not reach the model provider: {type(error).__name__}"
+            status = 504 if isinstance(error, httpx.TimeoutException) else 502
+            return JSONResponse({"error": {"type": "upstream_error", "message": message}}, status)
 
     @app.get("/api/traces")
     async def traces():

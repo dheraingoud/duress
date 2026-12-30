@@ -132,12 +132,12 @@ def _decode_sentencepiece(text: str) -> bytes:
 
 
 class Grammar:
-    def __init__(self, vocabulary: Vocabulary, schema: dict, any_order: bool = False):
+    def __init__(self, vocabulary: Vocabulary, schema: dict, any_order: bool = False, strict: bool = True):
         self.vocabulary = vocabulary
         self.schema = schema
         encoded = json.dumps(schema).encode()
         error = np.zeros(1, np.int32)
-        flags = ANY_WHITESPACE | STRICT | (ANY_ORDER if any_order else 0)
+        flags = ANY_WHITESPACE | (STRICT if strict else 0) | (ANY_ORDER if any_order else 0)
         self.handle = _native().bg_compile_json_schema_ex(
             vocabulary.handle, encoded, len(encoded), flags, INHERIT_DIALECT, error.ctypes.data, 1
         )

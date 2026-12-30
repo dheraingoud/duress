@@ -120,6 +120,20 @@ def test_agrees_with_jsonschema(document):
     assert (verdict(json.dumps(document)) is True) == valid
 
 
+OPEN_SCHEMA = {key: value for key, value in SCHEMA.items() if key != "additionalProperties"}
+OPEN_GRAMMAR = Grammar(BYTES, OPEN_SCHEMA, any_order=True, strict=False)
+extras = st.dictionaries(st.text(max_size=6), st.none() | st.integers() | st.text(max_size=5) | st.lists(st.integers(), max_size=2), max_size=3)
+
+
+@settings(max_examples=400, deadline=None)
+@given(wild, extras, st.randoms())
+def test_open_schemas_allow_extra_keys(document, extra, random):
+    items = list({**extra, **document}.items())
+    random.shuffle(items)
+    valid = jsonschema.Draft202012Validator(OPEN_SCHEMA).is_valid(dict(items))
+    assert (verdict(json.dumps(dict(items)), OPEN_GRAMMAR) is True) == valid
+
+
 WALKED = [
     Grammar(Vocabulary.raw_bytes(STRICT_ESCAPES), schema)
     for schema in (
