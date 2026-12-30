@@ -1,20 +1,24 @@
-# Duress
+<h1 align="center">Duress</h1>
 
-**Your schema can force a model to lie. Duress shows you where.**
+<p align="center">
+  <b>Your schema can force a model to lie. Duress shows you where.</b><br>
+  Built with <a href="https://github.com/anomalyco/blood">Blood</a>
+</p>
 
-![A ticket about a smoking laptop battery is filed as "billing". That answer is struck through, with "hardware" written above it.](docs/banner.svg)
+```diff
+  ticket     "My laptop battery swelled up and it is smoking right now!"
 
-This one is real. The schema allowed `billing`, `shipping` or `login`, and a 550-billion-parameter model picked `billing`. The JSON was valid, the request succeeded, and nothing reported a problem. Asked again with room to disagree, the model wrote `hardware`.
+- category   "billing"      what the schema let it say
++ category   "hardware"     what it wanted to say
+```
 
-Structured output guarantees the shape of an answer, not its honesty. Duress checks the second part.
+That is a real exchange with a 550-billion-parameter model. The schema offered `billing`, `shipping` or `login`, so it picked one. The JSON was valid, the request succeeded, and nothing reported a problem.
 
-## What it does
+Structured output guarantees the shape of an answer, not its honesty. Duress checks the second part, in three ways:
 
-| | |
-|---|---|
-| **Lint** | Runs a schema against sample prompts and lists the fields that force wrong answers |
-| **Gateway** | Sits in front of an OpenAI-compatible API, stops replies that break the schema, retries them, and spot-checks for forced answers |
-| **Pressure meter** | Scores every field a local model writes by how strongly it wanted to say something else |
+- **Lint** runs a schema against sample prompts and lists the fields that force wrong answers.
+- **Gateway** sits in front of an OpenAI-compatible API, stops replies that break the schema, retries them, and spot-checks for forced answers.
+- **Pressure meter** scores every field a local model writes by how strongly it wanted to say something else.
 
 ## Quick start
 
@@ -87,16 +91,10 @@ Add `negative` to the schema and the prompt, and the pressure on that field fall
 
 ## How it works
 
-```mermaid
-flowchart LR
-    S["Schema"] --> E["Grammar engine"]
-    E --> L["Local model"]
-    E --> H["Hosted model"]
-    L --> LP["Measure the probability on blocked answers"]
-    H --> HP["Ask again, with room to disagree"]
-    LP --> R["What it said, and what it wanted to say"]
-    HP --> R
-```
+<p align="center">
+  <img src="docs/how-it-works.svg" width="880" alt="A schema feeds the grammar engine. For a local model, Duress measures how strongly it wanted a blocked answer. For a hosted model, it asks again with room to disagree. Both show what the model said, billing, and what it wanted to say, hardware."><br>
+  <sub>Bar lengths are illustrative. Measured results are below.</sub>
+</p>
 
 **Local models** expose their probabilities, so Duress adds up what the model put on answers the schema blocked. That total is the *pressure*. Differences in case, quotes or spacing don't count.
 
@@ -108,7 +106,7 @@ The reasoning behind each choice is in the [design notes](docs/design.md).
 
 Thirty short texts, each run twice on Qwen3.5-0.8B: once with the right answer allowed, once with it removed.
 
-| | |
+| Measure | Result |
 |---|---|
 | Schemas missing the answer, flagged | 23 of 30 |
 | Good schemas flagged by mistake | 1 of 30 |

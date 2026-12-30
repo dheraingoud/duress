@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440" role="img" aria-labelledby="t d">
+  <title id="t">How Duress works</title>
+  <desc id="d">A schema goes into the grammar engine. For a local model, Duress measures how strongly it wanted an answer the schema blocks. For a hosted model, it asks again with room to disagree. Both lead to what the model said, billing, and what it wanted to say, hardware.</desc>
+  <style>
+    :root{--ink:#1f2328;--soft:#59636e;--line:#c3cad3;--box:#f6f8fa;--forced:#b8124a;--ok:#1a6963;--note:#ffe27a}
+    @media (prefers-color-scheme:dark){:root{--ink:#f0f6fc;--soft:#9198a1;--line:#3d444d;--box:#151b23;--forced:#ff6b98;--ok:#4db6ac}}
+    text{font:16px "Segoe UI",-apple-system,Helvetica,Arial,sans-serif;fill:var(--ink)}
+    .head{font-weight:600;font-size:17px} .soft{fill:var(--soft);font-size:15px} .mid{text-anchor:middle}
+    .code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:15px} .red{fill:var(--forced)}
+    .box{fill:var(--box);stroke:var(--line)} .wire{fill:none;stroke:var(--line);stroke-width:2} .dot{fill:var(--forced)}
+    .ok{fill:var(--ok)} .blocked{fill:var(--forced)} .note{fill:var(--note)}
+    .hand{font-family:"Segoe Print","Bradley Hand","Comic Neue",cursive;font-size:19px;fill:#1b1e3c}
+    .strike{stroke:var(--forced);stroke-width:3;stroke-linecap:round}
+    @keyframes s1{0%,14%{opacity:0}17%,95%{opacity:1}100%{opacity:0}}.s1{animation:s1 12s infinite}
+    @keyframes s2{0%,27%{opacity:0}30%,95%{opacity:1}100%{opacity:0}}.s2{animation:s2 12s infinite}
+    @keyframes s3{0%,40%{opacity:0}43%,95%{opacity:1}100%{opacity:0}}.s3{animation:s3 12s infinite}
+    @keyframes s4{0%,36%{opacity:0}39%,95%{opacity:1}100%{opacity:0}}.s4{animation:s4 12s infinite}
+    @keyframes s5{0%,56%{opacity:0}59%,95%{opacity:1}100%{opacity:0}}.s5{animation:s5 12s infinite}
+    @keyframes s6{0%,72%{opacity:0}75%,95%{opacity:1}100%{opacity:0}}.s6{animation:s6 12s infinite}
+    @keyframes g1{0%,12%{transform:scaleX(0)}21%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}.g1{animation:g1 12s infinite ease-out;transform-box:fill-box;transform-origin:left}
+    @keyframes g2{0%,14%{transform:scaleX(0)}23%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}.g2{animation:g2 12s infinite ease-out;transform-box:fill-box;transform-origin:left}
+    @keyframes g3{0%,16%{transform:scaleX(0)}25%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}.g3{animation:g3 12s infinite ease-out;transform-box:fill-box;transform-origin:left}
+    @keyframes g4{0%,18%{transform:scaleX(0)}27%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}.g4{animation:g4 12s infinite ease-out;transform-box:fill-box;transform-origin:left}
+    @keyframes strike{0%,64%{stroke-dashoffset:120}69%,95%{stroke-dashoffset:0}100%{stroke-dashoffset:120}}.strike{stroke-dasharray:120;animation:strike 12s infinite}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}.dot{display:none}}
+  </style>
+  <path class="wire" d="M360 48 H430"/><path class="wire" d="M530 74 V96 H215 V124"/><path class="wire" d="M530 74 V96 H665 V124"/><path class="wire" d="M215 330 V362 H300"/><path class="wire" d="M665 330 V362 H580"/>
+  <circle r="5" class="dot"><animateMotion dur="3s" begin="0s" repeatCount="indefinite" path="M360 48 H430"/></circle><circle r="5" class="dot"><animateMotion dur="3s" begin="-2.6s" repeatCount="indefinite" path="M530 74 V96 H215 V124"/></circle><circle r="5" class="dot"><animateMotion dur="3s" begin="-2.6s" repeatCount="indefinite" path="M530 74 V96 H665 V124"/></circle><circle r="5" class="dot"><animateMotion dur="3s" begin="-2.1s" repeatCount="indefinite" path="M215 330 V362 H300"/></circle><circle r="5" class="dot"><animateMotion dur="3s" begin="-2.1s" repeatCount="indefinite" path="M665 330 V362 H580"/></circle>
+  <rect class="box" x="240" y="22" width="120" height="52" rx="6"/><text class="head mid" x="300" y="54">Your schema</text>
+  <rect class="box" x="430" y="22" width="200" height="52" rx="6"/><text class="head mid" x="530" y="54">Grammar engine</text>
+  <rect class="box" x="30" y="124" width="370" height="206" rx="6"/>
+  <text class="head" x="60" y="156">Local model</text><text class="soft" x="60" y="178">Measure what it wanted to say</text>
+  <text x="60" y="213" class="code">billing</text><rect x="150" y="198" width="46" height="20" rx="3" class="ok g1"/><text x="60" y="243" class="code">shipping</text><rect x="150" y="228" width="14" height="20" rx="3" class="ok g2"/><text x="60" y="273" class="code">login</text><rect x="150" y="258" width="8" height="20" rx="3" class="ok g3"/><text x="60" y="303" class="code">hardware</text><rect x="150" y="288" width="140" height="20" rx="3" class="blocked g4"/>
+  <text class="soft s2" x="300" y="303">blocked</text>
+  <rect class="box" x="480" y="124" width="370" height="206" rx="6"/>
+  <text class="head" x="510" y="156">Hosted model</text><text class="soft" x="510" y="178">Ask again, with room to disagree</text>
+  <text class="soft s1" x="510" y="216">Under the schema</text><text class="code s1" x="690" y="216">"billing"</text>
+  <text class="soft s4" x="510" y="258">If nothing fits, say so</text>
+  <text class="soft s3" x="510" y="300">Free to answer</text><text class="code red s3" x="690" y="300">"hardware"</text>
+  <rect class="box" x="300" y="344" width="280" height="82" rx="6"/>
+  <g class="s5"><text class="soft" x="322" y="409">It said</text><text class="code red" x="404" y="409">"billing"</text></g>
+  <path class="strike" d="M399 405 L490 402"/>
+  <g class="s6" ><g transform="rotate(-3 400 382)"><rect class="note" x="402" y="352" width="118" height="31"/><text class="hand" x="412" y="375">hardware</text></g></g>
+</svg>
