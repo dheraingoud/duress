@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "duress"
+version = "0.1.0"
+description = "Catches the answers your JSON schema forced an LLM to give."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "licenses/*"]
+dependencies = ["httpx>=0.27", "jsonschema[format]>=4.21", "numpy>=1.26"]
+
+[project.optional-dependencies]
+local = ["torch>=2.2", "transformers>=4.51", "tokenizers>=0.21"]
+gateway = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=8", "hypothesis>=6", "tokenizers>=0.21", "fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.scripts]
+duress = "duress.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/duress"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
